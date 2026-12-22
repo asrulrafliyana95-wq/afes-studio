@@ -1,0 +1,79 @@
+{
+  "name": "afes-studio",
+  "version": "1.0.0",
+  "productName": "AFES STUDIO",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "description": "AFES STUDIO: AI workspace silver-black untuk Roblox Studio dengan koneksi MCP lokal dan 51 skill khusus.",
+  "author": "AFES STUDIO",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asrulrafliyana95-wq/afes-studio.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node server.mjs",
+    "build": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.0.0",
+    "electron-updater": "^6.8.12"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.afesstudio.desktop",
+    "productName": "AFES STUDIO",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "server.mjs",
+      "public/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "public/afes-icon.ico",
+        "to": "afes-icon.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/afes-icon.ico",
+      "artifactName": "AFES-STUDIO-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AFES STUDIO"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "asrulrafliyana95-wq",
+        "repo": "afes-studio",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

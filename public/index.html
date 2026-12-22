@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0d">
+  <link rel="icon" type="image/svg+xml" href="/afes-icon.svg">
+  <title>AFES STUDIO</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/cloud-config.js"></script>
+  <script src="/app.js" type="module" defer></script>
+</head>
+<body>
+  <div class="app-shell show-studio-panel" id="app-shell">
+    <header class="app-titlebar">
+      <div class="app-titlebar-brand"><img class="app-logo" src="/afes-logo.svg" alt="AFES STUDIO — AI Creation Workspace"><span class="app-titlebar-version">v1.0.0</span></div>
+      <div class="app-titlebar-actions">
+        <button class="theme-toggle" id="theme-toggle" title="Ganti ke tema putih" aria-label="Ganti ke tema putih"><span id="theme-toggle-icon">☼</span></button>
+        <button class="wallet-pill" id="wallet-open" title="Saldo dan top up AFES Credits"><span>◈</span><span id="wallet-label">Saldo AFES</span></button>
+        <button class="google-login-pill" id="google-login-open"><span class="google-g">G</span><span id="google-login-label">Masuk Google</span></button>
+      </div>
+    </header>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Percakapan</span><button class="icon-button sidebar-collapse" id="sidebar-close" title="Tutup menu" aria-label="Tutup menu">×</button></div>
+      <div class="sidebar-section-label conversation-label"><span>PERCAKAPAN</span><div class="conversation-actions"><button class="sidebar-add-button" id="new-chat" title="Percakapan baru" aria-label="Percakapan baru">＋</button><button id="history-refresh" class="tiny-button" title="Muat ulang riwayat" aria-label="Muat ulang riwayat">↻</button></div></div>
+      <label class="side-search"><span>⌕</span><input id="conversation-search" placeholder="Cari percakapan…" aria-label="Cari percakapan"></label>
+      <div class="session-day-label">RIWAYAT TERBARU</div>
+      <div class="session-list" id="session-list" aria-label="Riwayat percakapan"></div>
+
+      <div class="sidebar-utility">
+        <button class="utility-row" id="memory-open"><span class="utility-icon">◉</span><span>Memori</span><small id="memory-count">0 catatan</small></button>
+        <button class="utility-row" data-view="skills"><span class="utility-icon sparkle-icon">✧</span><span>Skill</span><small>51 aktif</small></button>
+        <button class="utility-row" data-view="studio"><span class="utility-icon">▦</span><span>Roblox Studio</span><span class="utility-status"><i class="status-orb offline" id="nav-dot"></i></span></button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="mcp-mini" id="mini-connect">
+          <span class="status-orb offline" id="mcp-orb"></span>
+          <span class="mcp-mini-copy"><strong id="mcp-mini-title">Studio belum terhubung</strong><small id="mcp-mini-sub">Koneksi MCP lokal</small></span>
+          <span class="mini-connect-icon">↗</span>
+        </button>
+        <button class="profile-button" id="settings-open">
+          <span class="avatar">A</span><span class="profile-copy"><strong>AFES Workspace</strong><small>Pengaturan AI & koneksi</small></span><span class="profile-more">⚙</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left"><button class="icon-button mobile-menu" id="sidebar-open" aria-label="Buka menu">☰</button><span class="window-dot"></span><strong id="topbar-title">Percakapan baru</strong><span class="agent-badge"><span>✧</span> AFES Agent</span></div>
+        <div class="topbar-actions">
+          <button class="panel-open-button" id="studio-panel-open" title="Panel Roblox Studio">▤ <span>Studio</span></button>
+          <button class="top-model-pill" id="top-model"><span class="model-spark">✦</span><span id="top-model-text">OpenAI · gpt-4.1</span><span class="chevron">⌄</span></button>
+          <button class="icon-button export-button" id="share-chat" title="Ekspor pekerjaan">⇩</button>
+          <button class="connect-pill" id="top-connect"><span class="status-orb offline" id="top-orb"></span><span id="top-connect-text">Belum terhubung</span></button>
+        </div>
+      </header>
+
+      <section class="view active" id="chat-view">
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="welcome-wrap" id="welcome-wrap">
+            <div class="welcome-emblem"><span>✧</span><i></i><b></b></div>
+            <div class="welcome-kicker">AFES STUDIO <span>·</span> ROBLOX AI AGENT</div>
+            <h1>Mau bikin apa<br><span>hari ini?</span></h1>
+            <p class="welcome-sub" id="welcome-status">Agent AFES siap bantu membangun game Roblox Anda.</p>
+            <div class="welcome-tags"><span><b class="tag-dot"></b> 51 skill spesialis</span><span><b class="tag-diamond">✧</b> Multi-model AI</span><span><b class="tag-mcp">◈</b> Roblox MCP</span></div>
+
+            <div class="quick-grid">
+              <button class="quick-card" data-prompt="Cari error di game saya. Periksa Output dan script melalui Roblox Studio, lalu jelaskan penyebab dan perbaikannya."><span class="quick-icon">⚠</span><strong>Cari error di game</strong><small>Cek Output dan script yang bermasalah</small><span class="quick-arrow">↗</span></button>
+              <button class="quick-card" data-prompt="Baca struktur game Roblox yang sedang terbuka dan jelaskan fungsi script serta service utamanya untuk pemula."><span class="quick-icon">▤</span><strong>Jelaskan struktur game</strong><small>Pahami script dan service penting</small><span class="quick-arrow">↗</span></button>
+              <button class="quick-card" data-prompt="Audit RemoteEvent di game saya. Cari validasi client-server yang kurang, risiko exploit, dan sarankan perbaikan."><span class="quick-icon">⬡</span><strong>Audit RemoteEvent</strong><small>Periksa keamanan komunikasi client-server</small><span class="quick-arrow">↗</span></button>
+              <button class="quick-card" data-prompt="Tinjau UI game Roblox saya. Cari layout yang kurang rapi di layar HP dan sarankan perbaikan yang responsif."><span class="quick-icon">▣</span><strong>Rapikan UI</strong><small>Buat tampilan nyaman di HP dan desktop</small><span class="quick-arrow">↗</span></button>
+            </div>
+          </div>
+          <div class="message-list" id="message-list" aria-live="polite"></div>
+          <div class="typing-row hidden" id="typing-row"><span class="typing-avatar">✧</span><span class="typing-dots"><i></i><i></i><i></i></span><span id="typing-text">AFES sedang berpikir</span></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer-card">
+            <textarea id="prompt-input" rows="1" placeholder="Minta agent mengerjakan sesuatu di Roblox Studio…" aria-label="Tulis pesan"></textarea>
+            <div class="composer-tools">
+              <div class="composer-left-tools">
+                <button class="composer-tool" id="skills-open"><span>✧</span> <span id="selected-skill-label">3 skill aktif</span><span class="tool-chevron">⌄</span></button>
+                <button class="composer-tool composer-model" id="composer-model"><span class="model-spark">✦</span><span id="composer-model-text">OpenAI · gpt-4.1</span><span class="tool-chevron">⌄</span></button>
+                <label class="mcp-toggle-label" title="Izinkan AI memakai tool Roblox MCP pada pesan ini">
+                  <input type="checkbox" id="use-mcp" disabled>
+                  <span class="toggle-track"><i></i></span><span id="mcp-toggle-text">Tanya Studio</span>
+                </label>
+              </div>
+              <button class="send-button" id="send-button" aria-label="Kirim pesan"><span>↑</span></button>
+            </div>
+          </div>
+          <div class="composer-foot"><span>Enter kirim <b>·</b> Shift + Enter baris baru</span><span>AFES STUDIO <b>·</b> AI Roblox workspace</span></div>
+        </div>
+      </section>
+
+      <section class="view secondary-view" id="skills-view">
+        <div class="page-heading"><div><div class="section-kicker">PANDUAN KERJA AFES AGENT</div><h2>Skill Roblox <span class="heading-count">51</span></h2><p>Spesialisasi yang bisa dipilih untuk menajamkan konteks AI di setiap percakapan.</p></div><button class="outline-button" id="skills-select-all">Pilih rekomendasi</button></div>
+        <div class="skill-controls"><label class="search-field"><span>⌕</span><input id="skill-search" placeholder="Cari skill, sistem, atau fitur…"></label><div class="category-filter" id="category-filter"></div></div>
+        <div class="skills-grid" id="skills-grid"></div>
+      </section>
+
+      <section class="view secondary-view" id="studio-view">
+        <div class="page-heading"><div><div class="section-kicker">KONEKSI LANGSUNG</div><h2>Roblox Studio MCP</h2><p>Hubungkan AFES Agent ke Roblox Studio untuk membaca, mengedit, dan playtest game.</p></div><span class="large-status" id="studio-status-badge"><i class="status-orb offline"></i> Terputus</span></div>
+        <div class="studio-hero-card">
+          <div class="studio-graphic"><div class="studio-window"><div class="window-bar"><i></i><i></i><i></i><span>Roblox Studio</span></div><div class="window-body"><div class="window-side"><b></b><b></b><b></b></div><div class="window-canvas"><div class="cube cube-one"></div><div class="cube cube-two"></div><div class="cube cube-three"></div><div class="ground"></div></div><div class="window-code"><b></b><b></b><b></b><b></b><b></b></div></div></div><div class="connection-line"><i></i><span>MCP</span><i></i></div><div class="ai-node">✧<small>AFES</small></div></div>
+          <div class="studio-connect-content"><div class="status-label"><span class="status-orb offline" id="studio-orb"></span><span id="studio-connection-title">Belum terhubung</span></div><h3>Hubungkan AFES Agent<br>ke sesi Studio Anda.</h3><p>Koneksi memakai Roblox Studio MCP lokal melalui proses stdio. Tool Studio dimuat setelah koneksi aktif.</p><button class="primary-button" id="studio-connect"><span>↗</span> Hubungkan Roblox Studio</button><span class="connection-note">Koneksi lokal · tidak membutuhkan server perantara</span></div>
+        </div>
+        <div class="studio-steps"><div class="steps-heading"><div><div class="section-kicker">SETUP SINGKAT</div><h3>Sambungkan dalam 3 langkah</h3></div><a href="https://create.roblox.com/docs/studio/mcp" target="_blank" rel="noreferrer" class="docs-link">Panduan Roblox ↗</a></div><div class="steps-grid"><article><span class="step-number">01</span><div><h4>Buka Roblox Studio</h4><p>Pastikan Roblox Studio versi terbaru sedang berjalan.</p></div></article><article><span class="step-number">02</span><div><h4>Aktifkan MCP</h4><p>Assistant → <b>⋯</b> → Manage MCP Servers → aktifkan <b>Enable Studio as MCP server</b>.</p></div></article><article><span class="step-number">03</span><div><h4>Hubungkan aplikasi</h4><p>Kembali ke sini lalu tekan tombol Hubungkan.</p></div></article></div></div>
+        <div class="tools-panel"><div class="tools-panel-head"><div><div class="section-kicker">TOOL AKTIF</div><h3>Kapabilitas MCP</h3></div><span class="tool-total" id="tool-total">0 tool</span></div><div class="mcp-tools-grid" id="mcp-tools-grid"><div class="tools-empty"><span>◈</span><strong>Tool akan muncul setelah Studio terhubung</strong><small>AFES memuat kapabilitas yang tersedia langsung dari Roblox Studio.</small></div></div></div>
+        <div class="local-note"><span>ⓘ</span><p>MCP memberi AI akses untuk menjalankan tindakan di Studio. Aktifkan saat Anda ingin memakai tool Roblox dan tinjau hasil perubahan.</p></div>
+      </section>
+    </main>
+
+    <aside class="studio-side-panel" id="studio-side-panel">
+      <div class="studio-panel-head"><div class="studio-panel-title"><span class="studio-title-icon">◈</span><strong>Roblox Studio</strong></div><div class="studio-panel-actions"><button class="side-icon-button" id="studio-side-refresh" title="Segarkan panel">↻</button><button class="side-icon-button" id="studio-side-settings" title="Pengaturan koneksi">⚙</button><button class="side-icon-button side-panel-close" id="studio-panel-close" title="Tutup panel">×</button></div></div>
+      <button class="place-selector" id="studio-place-select"><span class="place-indicator"></span><span class="place-copy"><strong id="studio-place-name">Studio belum terhubung</strong><small id="studio-place-meta">Aktifkan koneksi MCP</small></span><span class="place-chevron">⌄</span></button>
+      <div class="studio-tabs" role="tablist" aria-label="Panel Studio"><button class="studio-tab active" data-studio-tab="explorer">⌕ <span>Explorer</span></button><button class="studio-tab" data-studio-tab="console">▤ <span>Konsol</span></button><button class="studio-tab" data-studio-tab="ui">▣ <span>Gaya UI</span></button></div>
+      <div class="studio-tab-content" id="studio-tab-content">
+        <div class="studio-status-strip" role="tablist" aria-label="Filter Konsol"><button class="active" data-console-filter="all">SEMUA</button><button data-console-filter="error">ERROR <b id="console-error-count">0</b></button><button data-console-filter="warning">WARNING <b id="console-warning-count">0</b></button></div>
+        <div class="studio-output-count">OUTPUT <span id="console-output-count">0</span><button id="studio-side-clear" title="Hapus catatan output MCP percakapan ini" aria-label="Hapus catatan output MCP percakapan ini">⌫</button></div>
+        <div class="studio-tree" id="studio-tree">
+          <div class="tree-empty"><span>◈</span><strong>Belum terhubung</strong><p>Hubungkan Roblox Studio untuk memuat Explorer, Console, dan status game di sini.</p><button id="side-connect">Hubungkan Studio <span>↗</span></button></div>
+        </div>
+      </div>
+      <div class="studio-panel-footer"><span class="status-orb offline" id="panel-status-orb"></span><span id="panel-status-text">Studio terputus</span><span class="footer-separator">·</span><span id="panel-tool-count">0 tool</span></div>
+    </aside>
+  </div>
+
+  <div class="overlay hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card settings-window">
+      <header class="settings-window-head"><div class="settings-window-brand"><span class="settings-window-mark">⚙</span><div><h2 id="settings-title">Pengaturan</h2><small id="settings-subtitle">Persiapan</small></div></div><button class="icon-button close-modal settings-window-close" data-close="settings-modal" aria-label="Tutup pengaturan">×</button></header>
+      <div class="settings-window-body">
+        <nav class="settings-nav" aria-label="Kategori pengaturan">
+          <div class="settings-nav-group"><span>MULAI</span><button class="settings-nav-item active" data-settings-page="prep"><i>🚀</i>Persiapan</button></div>
+          <div class="settings-nav-group"><span>APLIKASI</span><button class="settings-nav-item" data-settings-page="appearance"><i>◐</i>Tampilan</button><button class="settings-nav-item" data-settings-page="agent"><i>✦</i>Agent</button><button class="settings-nav-item" data-settings-page="security"><i>◇</i>Keamanan &amp; review</button><button class="settings-nav-item" data-settings-page="shortcuts"><i>⌘</i>Pintasan</button></div>
+          <div class="settings-nav-group"><span>PENGETAHUAN</span><button class="settings-nav-item" data-settings-page="memory"><i>◉</i>Memori</button><button class="settings-nav-item" data-settings-page="skills"><i>✧</i>Skill</button></div>
+          <div class="settings-nav-group"><span>SAMBUNGAN</span><button class="settings-nav-item" data-settings-page="studio"><i>◈</i>Roblox Studio</button></div>
+          <div class="settings-nav-group"><span>LAINNYA</span><button class="settings-nav-item" data-settings-page="account"><i>◎</i>Akun</button><button class="settings-nav-item" data-settings-page="trash"><i>♲</i>Sampah</button><button class="settings-nav-item" data-settings-page="about"><i>ⓘ</i>Tentang</button></div>
+        </nav>
+        <main class="settings-content" id="settings-content">
+          <section class="settings-page active" id="settings-page-prep">
+            <div class="settings-page-heading"><span class="settings-page-icon">🚀</span><div><h3>Persiapan</h3><p>Lima langkah supaya AFES Agent siap membantu di Roblox Studio.</p></div></div>
+            <div class="settings-progress-card"><div class="settings-progress-head"><strong><span id="settings-ready-count">0</span> dari 5 siap</strong><span id="settings-progress-label">Mulai siapkan workspace Anda</span></div><div class="settings-progress-track"><i id="settings-progress-bar"></i></div><div class="settings-setup-list" id="settings-setup-list"></div></div>
+          </section>
+          <section class="settings-page" id="settings-page-appearance"><div class="settings-page-heading"><span class="settings-page-icon">◐</span><div><h3>Tampilan</h3><p>Atur warna, ukuran teks, dan kepadatan ruang kerja AFES.</p></div></div><div class="settings-preference-card"><h4>Tema aplikasi</h4><p>Pengaturan ini tersimpan di perangkat dan diterapkan ke seluruh panel.</p><div class="theme-choice-grid"><button class="theme-choice" data-theme-choice="dark"><span class="theme-preview theme-preview-dark">◐</span><span><strong>Mode gelap</strong><small>Hitam-perak, nyaman di ruangan redup.</small></span><i>✓</i></button><button class="theme-choice" data-theme-choice="light"><span class="theme-preview theme-preview-light">☼</span><span><strong>Mode terang</strong><small>Latar putih lembut dengan teks gelap.</small></span><i>✓</i></button></div></div><div class="settings-preference-card"><h4>Warna aksen</h4><p>Pilih warna sorotan untuk tombol dan menu aktif.</p><div class="choice-row accent-options"><button class="choice-button" data-accent-choice="silver"><i></i>Perak</button><button class="choice-button" data-accent-choice="amber"><i></i>Amber</button><button class="choice-button" data-accent-choice="blue"><i></i>Biru</button><button class="choice-button" data-accent-choice="violet"><i></i>Ungu</button></div></div><div class="settings-preference-card"><h4>Ukuran teks</h4><p>Sesuaikan keterbacaan untuk seluruh jendela aplikasi.</p><div class="choice-row"><button class="choice-button" data-text-size="normal">Normal</button><button class="choice-button" data-text-size="large">Besar</button><button class="choice-button" data-text-size="xlarge">Sangat besar</button></div></div><div class="settings-preference-card"><h4>Kepadatan</h4><p>Rapat menampilkan lebih banyak isi di layar.</p><div class="choice-row"><button class="choice-button" data-density-choice="comfortable">Lega</button><button class="choice-button" data-density-choice="compact">Rapat</button></div><div class="setting-inline-row"><div><strong>Animasi</strong><small>Gerakan menu, kartu, dan indikator status.</small></div><button class="setting-switch" id="setting-animations" type="button" aria-pressed="true">Aktif</button></div></div></section>
+          <section class="settings-page" id="settings-page-agent"><div class="settings-page-heading"><span class="settings-page-icon">✦</span><div><h3>Agent</h3><p>Pilih provider, model, dan batas kerja AFES Agent.</p></div></div><section class="settings-section settings-agent-section"><label class="field-label">PENYEDIA MODEL</label><select id="provider-select" class="select-control"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Google Gemini</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="together">Together AI</option><option value="ollama">Ollama lokal</option><option value="custom">OpenAI compatible</option></select><label class="field-label">MODEL ID <span class="label-hint">bisa diedit</span></label><input class="text-control" id="model-input" list="model-options" value="gpt-4.1" placeholder="Contoh: model-id"><datalist id="model-options"></datalist><p class="field-help">Preset adalah contoh model umum. Pastikan ID tersedia di akun provider Anda.</p><label class="field-label">API KEY <span class="label-hint">tidak disimpan</span></label><div class="key-input-wrap"><input class="text-control" id="api-key" type="password" autocomplete="off" placeholder="Tempel API key"><button id="show-key" type="button">Lihat</button></div><div id="base-url-wrap" class="hidden"><label class="field-label">BASE URL</label><input class="text-control" id="base-url" placeholder="https://api.example.com/v1"></div><div class="provider-hint" id="provider-hint"></div></section><div class="settings-preference-card agent-budget-card"><h4>Batas panggilan tool per pesan</h4><p>Agent berhenti saat mencapai batas ini; lanjutkan dengan instruksi baru jika masih perlu.</p><div class="choice-row"><button class="choice-button" data-tool-limit="6">6</button><button class="choice-button" data-tool-limit="12">12</button><button class="choice-button" data-tool-limit="18">18</button><button class="choice-button" data-tool-limit="24">24</button></div><small class="settings-footnote">Batas maksimum server juga tetap diterapkan untuk mencegah rangkaian tool yang terlalu panjang.</small></div></section>
+          <section class="settings-page" id="settings-page-studio"><div class="settings-page-heading"><span class="settings-page-icon">◈</span><div><h3>Roblox Studio</h3><p>Hubungkan MCP lokal untuk membaca dan mengubah place setelah Anda memberi izin.</p></div></div><section class="settings-section settings-mcp-section"><div class="settings-mcp-status"><span class="status-orb offline" id="settings-orb"></span><div><strong id="settings-connection-title">Terputus</strong><small id="settings-connection-detail">Belum ada tool Roblox yang dimuat.</small></div><button class="small-action" id="settings-connect">Hubungkan</button></div><div class="settings-callout"><span>ⓘ</span><p>Di Windows, konektor menjalankan <code>%LOCALAPPDATA%\Roblox\mcp.bat</code>. Aktifkan MCP di Roblox Studio lebih dulu.</p></div><div class="settings-tool-list" id="settings-tool-list"><div class="no-tools">Daftar tool muncul sesudah terhubung.</div></div></section></section>
+          <section class="settings-page" id="settings-page-security"><div class="settings-page-heading"><span class="settings-page-icon">◇</span><div><h3>Keamanan &amp; review</h3><p>Pilih kapan agent boleh memakai tool Roblox Studio.</p></div></div><div class="settings-preference-card"><h4>Izin perubahan Studio</h4><p>Pilihan ini menentukan apakah MCP disertakan pada setiap pesan.</p><div class="permission-cards"><button class="permission-card" data-security-mode="ask"><strong>Tanya per pesan</strong><small>MCP hanya aktif saat Anda mencentang “Tanya Studio” di kotak pesan.</small></button><button class="permission-card" data-security-mode="plan"><strong>Rencana saja</strong><small>MCP dimatikan. Agent menyusun panduan tanpa memanggil tool Studio.</small></button><button class="permission-card" data-security-mode="auto"><strong>MCP otomatis</strong><small>Setiap pesan memakai MCP saat Studio terhubung. Periksa hasil perubahan di Studio.</small></button></div><p class="settings-warning">Dalam mode MCP otomatis, tool dapat membaca dan mengubah place sesuai permintaan Anda.</p><p class="settings-footnote">API key diatur pada menu Agent dan hanya dipakai saat Anda mengirim pesan.</p></div></section>
+          <section class="settings-page" id="settings-page-shortcuts"><div class="settings-page-heading"><span class="settings-page-icon">⌘</span><div><h3>Pintasan</h3><p>Pintasan keyboard yang tersedia di AFES STUDIO.</p></div></div><div class="settings-shortcut-list"><div><span>Percakapan baru</span><kbd>Ctrl</kbd><kbd>N</kbd></div><div><span>Cari percakapan</span><kbd>Ctrl</kbd><kbd>K</kbd></div><div><span>Tampilkan/sembunyikan daftar</span><kbd>Ctrl</kbd><kbd>B</kbd></div><div><span>Tampilkan/sembunyikan panel Studio</span><kbd>Ctrl</kbd><kbd>J</kbd></div><div><span>Fokus kotak pesan</span><kbd>Ctrl</kbd><kbd>L</kbd></div><div><span>Kirim pesan</span><kbd>Enter</kbd></div><div><span>Baris baru di pesan</span><kbd>Shift</kbd><kbd>Enter</kbd></div><div><span>Tutup dialog</span><kbd>Esc</kbd></div></div></section>
+          <section class="settings-page" id="settings-page-memory"><div class="settings-page-heading"><span class="settings-page-icon">◉</span><div><h3>Memori</h3><p>Catatan lokal untuk aturan Anda dan proyek yang sedang dikerjakan.</p></div></div><div class="settings-preference-card"><h4>Percakapan tersimpan</h4><p><strong id="settings-memory-count">0</strong> percakapan tersimpan di perangkat. Ekspor percakapan lewat tombol unduh di bilah atas.</p></div><div class="settings-preference-card"><div class="setting-inline-row memory-enabled-row"><div><h4>Pakai memori saat chat</h4><small>Catatan aktif dikirim bersama konteks ke provider AI yang Anda pilih.</small></div><input id="memory-enabled" type="checkbox" checked aria-label="Pakai memori saat chat"></div></div><div class="settings-preference-card"><label class="field-label" for="memory-global-note">CATATAN GLOBAL</label><textarea class="text-control memory-textarea" id="memory-global-note" maxlength="6000" placeholder="Aturan dan preferensi yang berlaku untuk semua game..."></textarea></div><div class="settings-preference-card"><div class="memory-game-head"><div><label class="field-label" for="memory-game-note">CATATAN PLACE</label><h4 id="memory-current-game">Belum ada place terhubung</h4><small id="memory-current-detail">Catatan akan mengikuti place Roblox Studio saat tersambung.</small></div></div><textarea class="text-control memory-textarea" id="memory-game-note" maxlength="6000" placeholder="Tujuan game, struktur script, keputusan desain, atau hal yang perlu diingat..."></textarea><button class="primary-button" id="memory-save">Simpan catatan</button></div></section>
+          <section class="settings-page" id="settings-page-skills"><div class="settings-page-heading"><span class="settings-page-icon">✧</span><div><h3>Skill Roblox</h3><p>Panduan khusus Roblox yang dapat disertakan pada pesan.</p></div></div><div class="settings-preference-card"><h4><span id="settings-skill-count">3</span> skill aktif</h4><p>Pilih skill seperti Luau, DataStore, keamanan RemoteEvent, UI, dan optimasi untuk menyesuaikan konteks agent.</p><button class="primary-button" id="settings-open-skills" data-settings-action="skills">Atur skill</button></div></section>
+          <section class="settings-page" id="settings-page-account"><div class="settings-page-heading"><span class="settings-page-icon">◎</span><div><h3>Akun</h3><p>Status akun Google AFES Anda.</p></div></div><div class="settings-preference-card"><h4 id="settings-account-name">Belum masuk</h4><p id="settings-account-detail">Masuk dengan Google untuk menghubungkan akun cloud jika layanan AFES sudah dikonfigurasi.</p><button class="primary-button" id="settings-account-login">Masuk dengan Google</button></div></section>
+          <section class="settings-page" id="settings-page-trash"><div class="settings-page-heading"><span class="settings-page-icon">♲</span><div><h3>Sampah</h3><p>Percakapan di sini akan dihapus otomatis setelah 30 hari.</p></div><button class="outline-button trash-empty-button" id="trash-empty-button">Kosongkan Sampah <span id="settings-trash-count">0</span></button></div><div class="trash-list" id="settings-trash-list"><div class="trash-empty"><span>♲</span><strong>Sampah kosong</strong><p>Percakapan yang dihapus akan tersedia di sini selama 30 hari.</p></div></div></section>
+          <section class="settings-page" id="settings-page-about"><div class="settings-page-heading"><span class="settings-page-icon">ⓘ</span><div><h3>Tentang AFES STUDIO</h3><p>Workspace AI khusus Roblox Studio.</p></div></div><div class="settings-preference-card"><h4>AFES STUDIO <span class="settings-info-chip">v1.0.0</span></h4><p>AI multi-provider, 51 skill Roblox, riwayat lokal, dan konektor MCP Roblox Studio.</p></div></section>
+        </main>
+      </div>
+      <footer class="settings-window-footer"><span class="save-note"><i></i> Preferensi disimpan di perangkat ini</span><button class="primary-button" id="settings-done">Selesai</button></footer>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="skills-modal" role="dialog" aria-modal="true" aria-labelledby="skills-modal-title"><div class="modal-card skills-modal-card"><div class="modal-head"><div><div class="section-kicker">KONTEKS AI</div><h2 id="skills-modal-title">Pilih skill <span class="heading-count" id="skill-modal-count">3 aktif</span></h2></div><button class="icon-button close-modal" data-close="skills-modal" aria-label="Tutup">×</button></div><p class="modal-intro">Skill terpilih menjadi panduan AFES Agent pada pesan berikutnya.</p><label class="search-field modal-search"><span>⌕</span><input id="modal-skill-search" placeholder="Cari 51 skill…"></label><div class="modal-skills-list" id="modal-skills-list"></div><div class="modal-actions"><button class="text-button" id="skills-clear">Hapus pilihan</button><button class="primary-button" id="skills-done">Pakai pilihan</button></div></div></div>
+
+  <div class="overlay hidden" id="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="wallet-title"><div class="modal-card wallet-modal-card"><div class="modal-head"><div><div class="section-kicker">AFES STUDIO · AKUN</div><h2 id="wallet-title">AFES Credits</h2></div><button class="icon-button close-modal" data-close="wallet-modal" aria-label="Tutup">×</button></div><div class="wallet-balance-card"><span>Saldo tersedia</span><strong id="wallet-balance">—</strong><small>Kredit hanya dapat dipakai untuk layanan AI AFES saat fitur wallet aktif.</small></div><div class="wallet-status" id="wallet-status">Saldo cloud tersedia setelah layanan AFES dikonfigurasi.</div><div class="wallet-packs" id="wallet-packs"></div><div class="wallet-ledger" id="wallet-ledger"></div><div class="modal-actions"><span class="save-note"><i></i> Saldo akun · tersimpan di cloud</span><button class="primary-button" data-close="wallet-modal">Selesai</button></div></div></div>
+
+  <div class="overlay hidden" id="google-auth-modal" role="dialog" aria-modal="true" aria-labelledby="google-auth-title"><div class="modal-card google-auth-card"><div class="modal-head"><div><div class="section-kicker">AKUN AFES STUDIO</div><h2 id="google-auth-title">Masuk dengan Google</h2></div><button class="icon-button close-modal" data-close="google-auth-modal" aria-label="Tutup">×</button></div><p class="modal-intro" id="google-intro">Gunakan akun Google untuk masuk ke AFES STUDIO.</p><div id="google-signed-out"><label class="field-label" for="google-client-id">GOOGLE OAUTH CLIENT ID</label><div class="google-client-row"><input class="text-control" id="google-client-id" autocomplete="off" placeholder="...apps.googleusercontent.com"><button class="outline-button" id="google-client-save">Simpan</button></div><p class="google-setup-copy" id="google-setup-text">Buat OAuth Client ID tipe <b>Web application</b>, lalu tambahkan Authorized JavaScript origins <code>http://127.0.0.1:4317</code> dan <code>http://localhost:4317</code> di Google Cloud Console.</p><a class="google-console-link" id="google-console-link" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Buka Google Cloud Credentials ↗</a><div class="google-divider"><span>LANJUTKAN DENGAN</span></div><div class="google-button-wrap"><div id="google-signin-button"></div></div><div class="google-auth-message" id="google-auth-message">Simpan Client ID untuk memuat tombol resmi Google.</div></div><div class="google-signed-in hidden" id="google-signed-in"><div class="google-user-card"><div class="google-user-avatar" id="google-user-avatar">A</div><div><strong id="google-user-name">Akun Google</strong><small id="google-user-email">email@example.com</small></div></div><p class="google-setup-copy" id="google-session-copy">Akun AFES Anda tersambung.</p><button class="google-logout-button" id="google-logout">Keluar dari akun ini</button></div><div class="modal-actions"><span class="save-note"><i></i> Akun Google AFES</span><button class="primary-button" data-close="google-auth-modal">Selesai</button></div></div></div>
+
+  <div class="toast hidden" id="toast"><span class="toast-icon">✧</span><span id="toast-text">Tersimpan</span></div>
+</body>
+</html>

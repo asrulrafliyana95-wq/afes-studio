@@ -1,0 +1,13 @@
+{
+  "name": "afes-studio-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloud identity, account, wallet, and billing service for AFES STUDIO.",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": { "start": "node --env-file=.env server.mjs" },
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "pg": "^8.23.1"
+  }
+}
