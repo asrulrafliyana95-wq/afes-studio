@@ -39,6 +39,16 @@ jobs:
             throw "Tag $env:GITHUB_REF_NAME does not match package version $expectedTag."
           }
 
+      - name: Ensure GitHub Release exists before publishing assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:GITHUB_REF_NAME --verify-tag --title "AFES STUDIO $env:GITHUB_REF_NAME" --notes "AFES STUDIO Windows installer and auto-update metadata."
+          }
+
       - name: Build and publish GitHub Release
         run: npm run release
         env:
