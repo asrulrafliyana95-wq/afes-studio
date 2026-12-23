@@ -1,0 +1,7 @@
+{
+  "name": "AFES STUDIO",
+  "description": "Online Roblox AI workspace with built-in free Gemini AI models, 51 Roblox specialist skills, and Discord OAuth 2.0 login.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
