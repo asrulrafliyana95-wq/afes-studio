@@ -12,21 +12,19 @@
     "url": "https://github.com/asrulrafliyana95-wq/afes-studio.git"
   },
   "scripts": {
-    "start": "electron .",
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
     "start:web": "node server.mjs",
-    "build": "electron-builder --win nsis",
+    "build": "node --check server.mjs && node --check public/app.js",
+    "lint": "node --check server.mjs && node --check public/app.js",
     "release": "electron-builder --win nsis --publish always"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "^2.0.0",
-    "electron-updater": "^6.8.12"
-  },
-  "devDependencies": {
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "@google/genai": "^3.12.0",
+    "@modelcontextprotocol/client": "^2.0.0"
   },
   "build": {
     "appId": "com.afesstudio.desktop",

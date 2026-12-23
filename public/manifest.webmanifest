@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "AFES STUDIO",
+  "short_name": "AFES STUDIO",
+  "description": "Workspace AI untuk developer Roblox dengan 51 skill khusus, koneksi MCP lokal, dan dukungan model AI cloud maupun lokal.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#090a0d",
+  "background_color": "#090a0d",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Acuan fitur dan tampilan Bebeq Studio
+# Acuan fitur dan tampilan afes Studio
 
 Catatan ini merangkum aplikasi Bebeq Studio 0.1.10 yang diperiksa pada komputer pengguna. Isinya dipakai sebagai daftar acuan untuk pembaruan AFES STUDIO. Nama, ikon, warna utama, dan materi Bebeq tidak disalin; AFES tetap memakai identitas silver-black dengan aksen kilau.
 
