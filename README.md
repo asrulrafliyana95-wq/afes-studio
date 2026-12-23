@@ -36,7 +36,22 @@ Panduan Roblox: <https://create.roblox.com/docs/studio/mcp>
 
 Tersedia OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Groq, Together AI, Ollama lokal, dan endpoint OpenAI-compatible khusus. Masukkan ID model yang tersedia pada akun Anda. Preset yang terlihat di aplikasi adalah contoh dan dapat berubah.
 
-Kunci API tidak disimpan ke file atau localStorage. Aplikasi hanya mengirimkannya dari browser ke server lokal untuk permintaan AI. Prompt dikirim ke provider yang dipilih.
+### Ollama lokal tanpa API key
+
+1. Pasang Ollama dari [halaman resmi Ollama untuk Windows](https://ollama.com/download/windows), lalu buka Ollama dari menu Start.
+2. Buka PowerShell dan unduh model awal:
+
+   ```powershell
+   ollama pull qwen3:4b
+   ```
+
+   Model ini sekitar 2,5 GB. Untuk perangkat dengan memori terbatas, gunakan `ollama pull qwen3:1.7b`.
+3. Di AFES STUDIO buka **Pengaturan → Agent**, pilih **Ollama lokal**, lalu pilih ID model yang sudah diunduh.
+4. Tekan **Cek Ollama**. Setelah status mengatakan model siap, kirim pesan seperti biasa. API key dikosongkan untuk Ollama lokal.
+
+AFES memanggil API Ollama di `127.0.0.1:11434`; prompt tetap di komputer saat menggunakan model lokal. Fungsi tool MCP bergantung pada dukungan tool calling dari model yang dipilih.
+
+Kunci API tidak disimpan di server lokal. Pada aplikasi desktop, API key tersimpan terenkripsi (Windows DPAPI) di `%APPDATA%\AFES STUDIO\provider-credentials.enc.json` begitu Anda menekan **Selesai** pada Pengaturan. Pada versi web di browser, API key tersimpan di localStorage browser yang sama. Aplikasi hanya mengirimkannya dari browser ke server lokal untuk permintaan AI. Prompt dikirim ke provider yang dipilih.
 
 ## Aplikasi desktop Windows dan auto-update
 

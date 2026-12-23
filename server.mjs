@@ -225,6 +225,26 @@ function cleanBaseUrl(value, fallback) {
   return candidate;
 }
 
+async function getOllamaStatus() {
+  try {
+    const response = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return { checked: true, available: false, models: [], error: `Ollama membalas HTTP ${response.status}.` };
+    const data = await response.json();
+    return {
+      checked: true,
+      available: true,
+      models: Array.isArray(data.models) ? data.models.map(item => ({ name: String(item.name || ''), size: Number(item.size || 0) })).filter(item => item.name) : [],
+    };
+  } catch {
+    return { checked: true, available: false, models: [], error: 'Ollama tidak merespons di 127.0.0.1:11434.' };
+  }
+}
+
+function ollamaHasModel(status, model) {
+  const requested = String(model || '').trim();
+  return Boolean(requested && status.models.some(item => item.name === requested || (!requested.includes(':') && item.name === `${requested}:latest`)));
+}
+
 function textContent(result) {
   return (result?.content || []).filter(item => item.type === 'text').map(item => item.text).join('\n');
 }
@@ -248,6 +268,59 @@ async function postJson(url, headers, body) {
     throw new Error(String(message).slice(0, 1200));
   }
   return data;
+}
+
+async function getJson(url, headers = {}) {
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch { data = { raw }; }
+  if (!response.ok) {
+    const message = data?.error?.message || data?.message || data?.raw || `HTTP ${response.status}`;
+    throw new Error(String(message).slice(0, 1200));
+  }
+  return data;
+}
+
+function sortedUniqueIds(items) {
+  return [...new Set(items.map(item => String(item || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+function openAiModelIds(data) {
+  const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.models) ? data.models : []);
+  return sortedUniqueIds(list.map(item => (typeof item === 'string' ? item : item?.id)));
+}
+
+async function listProviderModels({ provider, key, baseUrl }) {
+  const config = PROVIDERS[provider];
+  if (!config) throw new Error('Penyedia model tidak dikenal.');
+  const trimmedKey = String(key || '').trim();
+  if (provider === 'ollama') {
+    const status = await getOllamaStatus();
+    if (!status.available) throw new Error('Ollama belum berjalan. Buka Ollama dari menu Start, lalu coba lagi.');
+    if (!status.models.length) throw new Error('Belum ada model terunduh di Ollama. Jalankan: ollama pull qwen3:4b');
+    return { models: status.models.map(item => item.name) };
+  }
+  if (config.kind === 'anthropic') {
+    if (!trimmedKey) throw new Error(`Masukkan API key ${config.label} untuk memuat daftar model.`);
+    const data = await getJson('https://api.anthropic.com/v1/models?limit=100', {
+      'x-api-key': trimmedKey, 'anthropic-version': '2023-06-01',
+    });
+    return { models: sortedUniqueIds((Array.isArray(data.data) ? data.data : []).map(item => item?.id)) };
+  }
+  if (config.kind === 'gemini') {
+    if (!trimmedKey) throw new Error(`Masukkan API key ${config.label} untuk memuat daftar model.`);
+    const data = await getJson(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(trimmedKey)}`);
+    const models = (Array.isArray(data.models) ? data.models : [])
+      .filter(item => !item.supportedGenerationMethods || item.supportedGenerationMethods.includes('generateContent'))
+      .map(item => String(item.name || '').replace(/^models\//, ''));
+    return { models: sortedUniqueIds(models) };
+  }
+  const base = cleanBaseUrl(baseUrl, config.baseUrl);
+  const headers = {};
+  if (trimmedKey) headers.authorization = `Bearer ${trimmedKey}`;
+  const data = await getJson(`${base}/models`, headers);
+  return { models: openAiModelIds(data) };
 }
 
 async function verifyGoogleCredential(credential, clientId) {
@@ -314,7 +387,13 @@ async function chatOpenAi({ provider, model, key, baseUrl, system, history, prom
     });
     const message = data.choices?.[0]?.message;
     if (!message) throw new Error('Penyedia AI tidak mengembalikan jawaban.');
-    if (!message.tool_calls?.length) return { answer: message.content || '', events, usage: data.usage || null };
+    if (!message.tool_calls?.length) {
+      const rawContent = message.content;
+      const text = Array.isArray(rawContent)
+        ? rawContent.map(part => (typeof part === 'string' ? part : part?.text || '')).join('')
+        : String(rawContent || '');
+      return { answer: text || String(message.reasoning_content || ''), events, usage: data.usage || null };
+    }
     messages.push(message);
     for (const call of message.tool_calls) {
       if (events.length >= toolCallLimit) throw new Error(`Batas ${toolCallLimit} panggilan MCP dalam satu pesan tercapai.`);
@@ -389,9 +468,84 @@ async function chatGemini({ model, key, system, history, prompt, tools, events, 
   throw new Error(`Model belum selesai setelah mencapai batas ${toolCallLimit} panggilan tool. Pecah instruksi menjadi beberapa langkah.`);
 }
 
+const OPENCODE_DIR = process.env.AFES_OPENCODE_DIR || process.cwd();
+const OPENCODE_HOST = '127.0.0.1';
+const OPENCODE_PORT = Number(process.env.OPENCODE_SERVE_PORT || 4331);
+const OPENCODE_HEALTH_TIMEOUT_MS = 1500;
+
+async function opencodeReady() {
+  try {
+    const response = await fetch(`http://${OPENCODE_HOST}:${OPENCODE_PORT}/api/sessions`, { signal: AbortSignal.timeout(OPENCODE_HEALTH_TIMEOUT_MS) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function startOpencodeServer() {
+  const healthUrl = `http://${OPENCODE_HOST}:${OPENCODE_PORT}/api/sessions`;
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    if (await opencodeReady()) return true;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
+async function opencodeChat({ prompt, directory, events }) {
+  if (!await startOpencodeServer()) throw new Error('Server opencode tidak dapat dijalankan. Pastikan opencode terpasang dan struktur opencode.json sudah ada.');
+  const workingDirectory = directory || OPENCODE_DIR;
+  const created = await postJson(`http://${OPENCODE_HOST}:${OPENCODE_PORT}/session`, {}, { title: 'AFES STUDIO', directory: workingDirectory });
+  const response = await fetch(`http://${OPENCODE_HOST}:${OPENCODE_PORT}/session/${created.id}/message`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ parts: [{ type: 'text', text: prompt }] }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!response.ok) {
+    const raw = await response.text();
+    throw new Error(`opencode membalas HTTP ${response.status}: ${String(raw || '').slice(0, 800)}`);
+  }
+  const reader = response.body?.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let answer = '';
+  let latestSessionId = created.id;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split('\n\n');
+    buffer = frames.pop() || '';
+    for (const frame of frames) {
+      let payload;
+      try { payload = JSON.parse(frame); } catch { continue; }
+      if (payload?.info?.sessionID) latestSessionId = payload.info.sessionID;
+      if (payload?.type === 'text' && payload.part?.sessionID === latestSessionId) {
+        if (payload.part.text) answer += payload.part.text;
+        events.push({ name: 'opencode-text', ok: true, summary: 'Mensurasi jawaban opencode…', summaryLength: answer.length });
+      }
+    }
+  }
+  if (answer.trim()) return answer;
+  const messages = await fetch(`http://${OPENCODE_HOST}:${OPENCODE_PORT}/session/${latestSessionId}/message`).then(response => response.json());
+  for (const message of [...messages].reverse()) {
+    if (message?.info?.role !== 'assistant') continue;
+    const text = (message.info.parts || []).filter(part => part.type === 'text').map(part => part.text).join('');
+    if (text.trim()) return text;
+  }
+  throw new Error('opencode tidak mengembalikan jawaban.');
+}
+
 async function handleChat(payload) {
   const provider = String(payload.provider || 'openai');
-  const config = PROVIDERS[provider];
+  const config = PROVIDERS[provider] || PROVIDERS.custom;
+  if (String(provider) === 'opencode') {
+    const prompt = String(payload.prompt || '').trim();
+    if (!prompt) throw new Error('Tulis instruksi terlebih dahulu.');
+    if (prompt.length > 100_000) throw new Error('Pesan terlalu panjang.');
+    return opencodeChat({ prompt, directory: payload.directory, events: [] });
+  }
   if (!config) throw new Error('Penyedia model tidak dikenal.');
   const model = String(payload.model || '').trim();
   const prompt = String(payload.prompt || '').trim();
@@ -399,6 +553,11 @@ async function handleChat(payload) {
   if (!model) throw new Error('Pilih atau tulis ID model.');
   if (!prompt) throw new Error('Tulis instruksi terlebih dahulu.');
   if (config.needsKey && !key) throw new Error(`Masukkan API key ${config.label}.`);
+  if (provider === 'ollama') {
+    const status = await getOllamaStatus();
+    if (!status.available) throw new Error('Ollama belum berjalan. Buka Ollama dari menu Start, lalu coba kirim pesan lagi.');
+    if (!ollamaHasModel(status, model)) throw new Error(`Model ${model} belum diunduh di Ollama. Jalankan perintah: ollama pull ${model}`);
+  }
   if (prompt.length > 100_000) throw new Error('Pesan terlalu panjang.');
   const permissionMode = ['ask', 'plan', 'auto'].includes(payload.permissionMode) ? payload.permissionMode : 'ask';
   const useMcp = Boolean(permissionMode !== 'plan' && payload.useMcp && mcpClient);
@@ -437,6 +596,7 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(url.pathname);
   try {
     if (req.method === 'GET' && pathname === '/api/status') return json(res, 200, { mcp: publicMcpStatus(), providers: PROVIDERS });
+    if (req.method === 'GET' && pathname === '/api/ollama/status') return json(res, 200, await getOllamaStatus());
     if (req.method === 'GET' && pathname === '/api/skills') return json(res, 200, skillCatalog);
     if (req.method === 'GET' && pathname === '/api/sessions') return json(res, 200, [...sessions].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')));
     if (req.method === 'GET' && pathname === '/api/trash') {
@@ -504,6 +664,10 @@ const server = http.createServer(async (req, res) => {
       const user = await verifyGoogleCredential(String(body.credential || ''), String(body.clientId || '').trim());
       return json(res, 200, { user });
     }
+    if (req.method === 'POST' && pathname === '/api/models') {
+      const body = await readBody(req);
+      return json(res, 200, await listProviderModels(body));
+    }
     if (req.method === 'POST' && pathname === '/api/chat') {
       const body = await readBody(req);
       return json(res, 200, await handleChat(body));
@@ -519,7 +683,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`AFES STUDIO berjalan di http://${HOST}:${PORT}`);
-  console.log('Kunci API AI hanya dipakai per permintaan dan tidak disimpan ke disk.');
+  console.log('Kunci API AI dipakai per permintaan; aplikasi desktop menyimpannya terenkripsi di perangkat.');
 });
 
 async function shutdown() {

@@ -1,6 +1,6 @@
 {
   "name": "afes-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "productName": "AFES STUDIO",
   "private": true,
   "type": "module",
@@ -37,6 +37,7 @@
     },
     "files": [
       "main.js",
+      "preload.cjs",
       "server.mjs",
       "public/**/*",
       "package.json"

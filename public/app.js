@@ -20,7 +20,7 @@ const PROVIDER_INFO = {
   openrouter: { label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', key: true, models: ['openrouter/auto', 'openai/gpt-4.1', 'anthropic/claude-sonnet-4'], hint: 'Pilih model dari katalog OpenRouter atau isi model ID sendiri.' },
   groq: { label: 'Groq', base: 'https://api.groq.com/openai/v1', key: true, models: ['llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'openai/gpt-oss-120b'], hint: 'Model dan ketersediaan dapat berubah di katalog Groq.' },
   together: { label: 'Together AI', base: 'https://api.together.xyz/v1', key: true, models: ['meta-llama/Llama-3.3-70B-Instruct-Turbo', 'Qwen/Qwen3-235B-A22B-fp8-tput'], hint: 'Masukkan ID model yang diaktifkan untuk akun Together AI Anda.' },
-  ollama: { label: 'Ollama lokal', base: 'http://127.0.0.1:11434/v1', key: false, models: ['qwen2.5-coder:14b', 'llama3.3', 'deepseek-r1:14b'], hint: 'Pastikan Ollama berjalan dan model sudah tersedia lokal. Tool call bergantung dukungan model.' },
+  ollama: { label: 'Ollama lokal', base: 'http://127.0.0.1:11434/v1', key: false, models: ['qwen3:4b', 'qwen3:1.7b', 'qwen3:8b'], hint: 'Tidak perlu API key. Jalankan Ollama, lalu pilih model yang sudah tersedia di komputer ini. Qwen3 4B berukuran sekitar 2,5 GB dan dapat memakai MCP.' },
   custom: { label: 'OpenAI compatible', base: '', key: false, models: ['your-model-id'], hint: 'Masukkan Base URL dan model ID untuk endpoint OpenAI-compatible Anda.' },
 };
 
@@ -43,6 +43,8 @@ let googleInitializedClientId = '';
 let walletBalance = null;
 let walletPacks = [];
 let walletPurchasesEnabled = false;
+let ollamaStatus = { checked: false, available: false, models: [] };
+let modelCache = {};
 let appTheme = 'dark';
 let appearancePrefs = { accent: 'silver', textSize: 'normal', density: 'comfortable', animations: true, securityMode: 'ask', toolCallLimit: 18 };
 let memoryEnabled = true;
@@ -55,6 +57,8 @@ const providerSelect = $('#provider-select');
 const modelInput = $('#model-input');
 const baseUrlInput = $('#base-url');
 const apiKeyInput = $('#api-key');
+const desktopBridge = globalThis.afesDesktop || null;
+const KEY_STORE_PREFIX = 'afes-api-key:';
 
 async function api(url, options = {}) {
   const response = await fetch(url, {
@@ -173,11 +177,26 @@ function loadTheme() {
 }
 
 function renderSettingsState() {
-  const modelReady = providerSelect.value === 'ollama' || Boolean(apiKeyInput.value.trim());
+  const selectedProvider = providerSelect.value;
+  const selectedModel = modelInput.value.trim();
+  const hasOllamaModel = ollamaStatus.models.some(item => item.name === selectedModel || (!selectedModel.includes(':') && item.name === `${selectedModel}:latest`));
+  const modelReady = selectedProvider === 'ollama' ? Boolean(ollamaStatus.available && hasOllamaModel) : Boolean(apiKeyInput.value.trim());
+  let modelDetail = `${PROVIDER_INFO[selectedProvider]?.label || 'Provider'} · ${selectedModel || 'Model belum dipilih'}`;
+  if (selectedProvider === 'ollama') {
+    modelDetail = !ollamaStatus.checked
+      ? 'Memeriksa layanan Ollama lokal…'
+      : !ollamaStatus.available
+        ? 'Ollama belum aktif di komputer ini. Buka Ollama lalu cek kembali.'
+        : hasOllamaModel
+          ? `Ollama aktif · ${selectedModel} siap dipakai tanpa API key.`
+          : `Ollama aktif, tetapi ${selectedModel || 'model ini'} belum diunduh. Jalankan ollama pull ${selectedModel || 'qwen3:4b'}.`;
+  } else if (!modelReady) {
+    modelDetail += ' · API key belum diisi';
+  }
   const hasSavedWork = sessions.some(session => Array.isArray(session.messages) && session.messages.length > 0);
   const steps = [
     { icon: '◎', title: 'Masuk dengan Google', detail: googleUser?.email || 'Gunakan akun Google untuk menghubungkan profil AFES.', ready: Boolean(googleUser?.email), action: 'google', actionLabel: 'Masuk' },
-    { icon: '✦', title: 'Pilih model AI', detail: `${PROVIDER_INFO[providerSelect.value]?.label || 'Provider'} · ${modelInput.value.trim() || 'Model belum dipilih'}`, ready: modelReady, action: 'agent', actionLabel: 'Atur' },
+    { icon: '✦', title: 'Pilih model AI', detail: modelDetail, ready: modelReady, action: 'agent', actionLabel: 'Atur' },
     { icon: '◈', title: 'Sambungkan Roblox Studio', detail: mcpStatus.connected ? `${mcpStatus.toolCount} tool tersedia melalui MCP.` : 'Aktifkan “Enable Studio as MCP server” di Roblox Studio.', ready: Boolean(mcpStatus.connected), action: 'studio', actionLabel: 'Atur' },
     { icon: '✧', title: 'Pilih skill Roblox', detail: `${skillSelection.length} skill aktif untuk pesan berikutnya.`, ready: skillSelection.length > 0, action: 'skills', actionLabel: 'Pilih' },
     { icon: '▤', title: 'Simpan pekerjaan', detail: hasSavedWork ? `${sessions.length} percakapan tersimpan otomatis di perangkat ini.` : 'Mulai percakapan; riwayat tersimpan lokal otomatis.', ready: hasSavedWork, action: 'chat', actionLabel: 'Buka chat' },
@@ -240,7 +259,9 @@ function loadPreferences() {
   try {
     const settings = JSON.parse(localStorage.getItem('roblox-ai-studio-settings') || '{}');
     if (PROVIDER_INFO[settings.provider]) providerSelect.value = settings.provider;
-    modelInput.value = settings.model || PROVIDER_INFO[providerSelect.value].models[0];
+    modelInput.value = providerSelect.value === 'ollama' && settings.model === 'qwen2.5-coder:14b'
+      ? 'qwen3:4b'
+      : settings.model || PROVIDER_INFO[providerSelect.value].models[0];
     baseUrlInput.value = settings.baseUrl || PROVIDER_INFO[providerSelect.value].base;
     appearancePrefs = {
       accent: settings.accent || 'silver', textSize: settings.textSize || 'normal', density: settings.density || 'comfortable',
@@ -255,7 +276,7 @@ function loadPreferences() {
     const saved = JSON.parse(localStorage.getItem('roblox-ai-studio-skills') || 'null');
     if (Array.isArray(saved)) skillSelection = saved;
   } catch {}
-  apiKeyInput.value = '';
+  void loadStoredApiKey();
   applyProviderUi(false);
   updateSkillCount();
   syncTopModel();
@@ -321,17 +342,187 @@ function setToolCallLimit(value) {
   savePreferences();
 }
 
-function applyProviderUi(resetModel = true) {
+function webKeyStorageGet(provider) {
+  try { return localStorage.getItem(KEY_STORE_PREFIX + provider) || ''; } catch { return ''; }
+}
+
+function webKeyStorageSet(provider, key) {
+  try {
+    if (key) localStorage.setItem(KEY_STORE_PREFIX + provider, key);
+    else localStorage.removeItem(KEY_STORE_PREFIX + provider);
+  } catch {}
+}
+
+async function loadStoredApiKey() {
+  const provider = providerSelect.value;
+  if (!PROVIDER_INFO[provider]?.key || isOpencodeProvider(provider)) { apiKeyInput.value = ''; syncKeyHint(); return; }
+  if (desktopBridge) {
+    try {
+      const credential = await desktopBridge.getProviderCredential(provider);
+      apiKeyInput.value = credential?.key || '';
+    } catch {
+      apiKeyInput.value = '';
+    }
+  } else {
+    apiKeyInput.value = webKeyStorageGet(provider);
+  }
+  syncKeyHint();
+}
+
+async function persistApiKey(showResult = false) {
+  const provider = providerSelect.value;
+  const needsKey = Boolean(PROVIDER_INFO[provider]?.key) && !isOpencodeProvider(provider);
+  const key = isOpencodeProvider(provider) ? '' : apiKeyInput.value.trim();
+  if (desktopBridge) {
+    if (!needsKey) return;
+    try {
+      await desktopBridge.saveProviderCredential(provider, key);
+      if (showResult) showToast(key ? 'API key tersimpan terenkripsi di perangkat ini.' : 'API key tersimpan dihapus.');
+    } catch (error) {
+      if (showResult) showToast(`API key tidak tersimpan: ${error.message}`);
+    }
+  } else {
+    if (!needsKey) { webKeyStorageSet(provider, ''); return; }
+    webKeyStorageSet(provider, key);
+    if (showResult) showToast(key ? 'API key tersimpan di browser ini.' : 'API key tersimpan dihapus.');
+  }
+  syncKeyHint();
+}
+
+function syncKeyHint() {
+  const hint = $('#key-storage-hint');
+  if (!hint) return;
+  const provider = providerSelect.value;
+  if (!PROVIDER_INFO[provider]?.key) { hint.textContent = ''; return; }
+  hint.textContent = apiKeyInput.value.trim()
+    ? (desktopBridge ? 'Tersimpan terenkripsi di perangkat ini.' : 'Tersimpan di browser ini.')
+    : '';
+}
+
+function renderModelOptions(provider) {
+  const info = PROVIDER_INFO[provider];
+  const fetched = modelCache[provider] || [];
+  const merged = [...new Set([...fetched, ...(info?.models || [])])];
+  $('#model-options').innerHTML = merged.map(model => `<option value="${escapeHtml(model)}"></option>`).join('');
+}
+
+async function loadModels(showResult = false) {
   const provider = providerSelect.value;
   const info = PROVIDER_INFO[provider];
+  if (!info) return;
+  const key = apiKeyInput.value.trim();
+  if (info.key && !key) {
+    showToast(`Masukkan API key ${info.label} untuk memuat daftar model.`);
+    return;
+  }
+  const button = $('#model-refresh');
+  button.disabled = true;
+  button.textContent = 'Memuat…';
+  try {
+    const data = await api('/api/models', { method: 'POST', body: JSON.stringify({ provider, key, baseUrl: baseUrlInput.value.trim() }) });
+    const list = Array.isArray(data.models) ? data.models.map(item => String(item).trim()).filter(Boolean) : [];
+    if (!list.length) throw new Error('Provider tidak mengembalikan daftar model.');
+    modelCache[provider] = list;
+    renderModelOptions(provider);
+    const current = modelInput.value.trim();
+    if (!current || (info.models.includes(current) && !list.includes(current))) {
+      modelInput.value = list[0];
+      syncTopModel();
+      savePreferences();
+    }
+    if (showResult) showToast(`${list.length} model ${info.label} dimuat.`);
+    $('#provider-hint').textContent = list.length
+      ? `${info.hint} Daftar asli (${list.length} model) sudah dimuat.`
+      : info.hint;
+  } catch (error) {
+    if (showResult) showToast(`Gagal memuat daftar model: ${error.message}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Muat daftar model';
+  }
+}
+
+const OPENCODE_INFO = { label: 'opencode + 9router', base: 'http://127.0.0.1:4331', key: false, models: ['AFES-STUDIO'], hint: 'opencode serve dan 9router dipakai secara lokal. Prompt dikirim ke opencode server (http://127.0.0.1:4331), lalu ke model AFES-STUDIO di 9router. Tidak perlu API key.' };
+
+const OPENCODE_PROVIDER_ID = 'opencode';
+
+function isOpencodeProvider(provider) {
+  return String(provider) === OPENCODE_PROVIDER_ID;
+}
+
+function applyProviderUi(resetModel = true) {
+  const provider = providerSelect.value;
+  const info = PROVIDER_INFO[provider] || OPENCODE_INFO;
+  if (isOpencodeProvider(provider)) {
+    if (resetModel || !modelInput.value.trim()) modelInput.value = info.models[0];
+    $('#model-options').innerHTML = '';
+    apiKeyInput.value = '';
+    $('#base-url-wrap').classList.add('hidden');
+    $('#ollama-check').classList.add('hidden');
+    $('#model-refresh').classList.add('hidden');
+    apiKeyInput.closest('.key-input-wrap').classList.add('hidden');
+    (apiKeyInput.closest('.key-input-wrap').previousElementSibling)?.classList.add('hidden');
+    $('#key-storage-hint').textContent = '';
+    $('#provider-hint').textContent = info.hint;
+    apiKeyInput.autocomplete = 'off';
+    syncTopModel();
+    return;
+  }
   if (resetModel || !modelInput.value.trim()) modelInput.value = info.models[0];
   $('#base-url-wrap').classList.toggle('hidden', provider !== 'custom');
   if (provider !== 'custom') baseUrlInput.value = info.base;
-  $('#model-options').innerHTML = info.models.map(model => `<option value="${escapeHtml(model)}"></option>`).join('');
+  renderModelOptions(provider);
   apiKeyInput.placeholder = info.key ? `API key ${info.label}` : (provider === 'ollama' ? 'Kosongkan untuk Ollama lokal' : 'Opsional');
+  const keyWrap = apiKeyInput.closest('.key-input-wrap');
+  const keyLabel = keyWrap?.previousElementSibling;
+  const localOllama = provider === 'ollama';
+  keyWrap?.classList.toggle('hidden', localOllama);
+  keyLabel?.classList.toggle('hidden', localOllama);
+  $('#key-storage-hint').textContent = '';
   $('#provider-hint').textContent = info.hint;
+  $('#ollama-check').classList.toggle('hidden', provider !== 'ollama');
+  $('#model-refresh').classList.toggle('hidden', provider === 'ollama');
   apiKeyInput.autocomplete = 'off';
   syncTopModel();
+  if (provider === 'ollama') void refreshOllamaStatus();
+}
+
+function ollamaModelIsAvailable(model) {
+  const requested = String(model || '').trim();
+  if (!requested) return false;
+  return ollamaStatus.models.some(item => item.name === requested || (!requested.includes(':') && item.name === `${requested}:latest`));
+}
+
+async function refreshOllamaStatus(showResult = false) {
+  if (providerSelect.value !== 'ollama') return;
+  const checkButton = $('#ollama-check');
+  checkButton.disabled = true;
+  checkButton.textContent = 'Memeriksa…';
+  try {
+    ollamaStatus = await api('/api/ollama/status');
+    if (showResult) {
+      const ready = ollamaStatus.available && ollamaModelIsAvailable(modelInput.value);
+      showToast(ready
+        ? `Ollama siap: ${modelInput.value.trim()}.`
+        : ollamaStatus.available
+          ? `Ollama aktif. Model belum ada; jalankan ollama pull ${modelInput.value.trim() || 'qwen3:4b'}.`
+          : 'Ollama belum berjalan. Buka aplikasi Ollama lalu periksa kembali.');
+    }
+  } catch (error) {
+    ollamaStatus = { checked: true, available: false, models: [], error: error.message };
+    if (showResult) showToast(`Pemeriksaan Ollama gagal: ${error.message}`);
+  } finally {
+    checkButton.disabled = false;
+    checkButton.textContent = 'Cek Ollama';
+    if (!$('#settings-modal').classList.contains('hidden')) renderSettingsState();
+    if (providerSelect.value === 'ollama') {
+      $('#provider-hint').textContent = ollamaStatus.available
+        ? ollamaModelIsAvailable(modelInput.value)
+          ? `Ollama aktif di komputer ini. Model ${modelInput.value.trim()} siap dipakai tanpa API key.`
+          : `Ollama aktif, tetapi model belum tersedia. Jalankan: ollama pull ${modelInput.value.trim() || 'qwen3:4b'}`
+        : 'Ollama belum merespons di 127.0.0.1:11434. Buka Ollama lalu tekan Cek Ollama.';
+    }
+  }
 }
 
 function syncTopModel() {
@@ -633,7 +824,8 @@ async function sendMessage() {
   const prompt = $('#prompt-input').value.trim();
   if (!prompt) return;
   if (!modelInput.value.trim()) { openSettings('agent'); showToast('Pilih ID model terlebih dahulu.'); return; }
-  const settings = { provider: providerSelect.value, model: modelInput.value.trim(), key: apiKeyInput.value, baseUrl: baseUrlInput.value.trim() };
+  const provider = providerSelect.value;
+  const settings = { provider, model: modelInput.value.trim(), key: apiKeyInput.value, baseUrl: baseUrlInput.value.trim() };
   savePreferences();
   if (!selectedSession()) {
     try {
@@ -644,6 +836,25 @@ async function sendMessage() {
   const session = selectedSession();
   const oldHistory = currentHistory(session.messages || []);
   const allowMcp = Boolean(mcpStatus.connected && (appearancePrefs.securityMode === 'auto' || (appearancePrefs.securityMode === 'ask' && $('#use-mcp').checked)));
+  if (isOpencodeProvider(provider)) {
+    session.messages.push({ role: 'user', content: prompt, at: new Date().toISOString() });
+    renderMessages(session.messages);
+    setBusy(true, 'opencode sedang bekerja…');
+    await persistActiveSession();
+    try {
+      const result = await api('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ ...settings, prompt, history: oldHistory, memory: memoryContextForChat(), toolCallLimit: 6, directory: studioSessions[0]?.directory || process.cwd?.() }),
+      });
+      session.messages.push({ role: 'assistant', content: result.answer || '(opencode mengembalikan jawaban kosong.)', events: result.events || [], at: new Date().toISOString() });
+    } catch (error) {
+      session.messages.push({ role: 'assistant', content: '', error: error.message || 'Terjadi kesalahan saat memanggil opencode.', at: new Date().toISOString() });
+    }
+    setBusy(false);
+    renderMessages(session.messages);
+    await persistActiveSession();
+    return;
+  }
   const userMessage = { role: 'user', content: prompt, at: new Date().toISOString() };
   session.messages = [...(session.messages || []), userMessage];
   if (session.messages.filter(item => item.role === 'user').length === 1) session.title = makeTitle(prompt);
@@ -1052,6 +1263,8 @@ function setupEvents() {
     if (action.dataset.settingsAction === 'chat') { closeModal('settings-modal'); goToView('chat'); }
   });
   $('#settings-account-login').addEventListener('click', openGoogleAuth);
+  $('#ollama-check').addEventListener('click', () => refreshOllamaStatus(true));
+  $('#model-refresh').addEventListener('click', () => loadModels(true));
   $('#setting-animations').addEventListener('click', () => { appearancePrefs.animations = !appearancePrefs.animations; applyAppearancePreferences(); });
   $('#memory-save').addEventListener('click', saveMemoryNotes);
   $('#memory-enabled').addEventListener('change', () => { memoryEnabled = $('#memory-enabled').checked; savePreferences(); });
@@ -1087,7 +1300,7 @@ function setupEvents() {
   });
   $('#memory-open').addEventListener('click', () => openSettings('memory'));
   $('#conversation-search').addEventListener('input', renderSessionList);
-  $('#settings-done').addEventListener('click', () => { savePreferences(); closeModal('settings-modal'); });
+  $('#settings-done').addEventListener('click', () => { savePreferences(); void persistApiKey(true); closeModal('settings-modal'); });
   $('#share-chat').addEventListener('click', exportSession);
   $('#send-button').addEventListener('click', sendMessage);
   $('#prompt-input').addEventListener('input', resizePrompt);
@@ -1099,8 +1312,10 @@ function setupEvents() {
     resizePrompt();
     $('#prompt-input').focus();
   }));
-  providerSelect.addEventListener('change', () => { apiKeyInput.value = ''; applyProviderUi(true); savePreferences(); });
+  providerSelect.addEventListener('change', () => { apiKeyInput.value = ''; applyProviderUi(true); savePreferences(); void loadStoredApiKey(); });
   modelInput.addEventListener('input', () => { syncTopModel(); savePreferences(); });
+  $('#api-key').addEventListener('input', () => { apiKeyInput.value = apiKeyInput.value.trim(); savePreferences(); syncKeyHint(); });
+  $('#api-key').addEventListener('keydown', event => { if (event.key === 'Enter') { savePreferences(); void persistApiKey(true); } });
   baseUrlInput.addEventListener('input', savePreferences);
   $('#show-key').addEventListener('click', () => {
     apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
